@@ -3,13 +3,13 @@
 Mobile-first web app for cutting an exact clip out of a long video, processed in the cloud so your
 phone and PC only need a browser.
 
-**Status: Phase 2 of 5 done (frontend). Clips can't be created yet because the backend isn't built.**
+**Status: Phase 3 of 5 built and tested locally (84 tests). Not deployed yet, so clips can't be created on the live site until Phase 4.**
 
 | Phase | What | State |
 |---|---|---|
 | 1 | Architecture | Done |
 | 2 | Frontend | Done |
-| 3 | Worker API, R2, Cloud Run + FFmpeg | In progress: processor and Worker built and tested locally (steps 1-2); not yet deployed |
+| 3 | Worker API, R2, Cloud Run + FFmpeg | Built and tested locally; not yet deployed |
 | 4 | Deployment (Cloudflare + Google Cloud) | |
 | 5 | Verification on the live site | |
 
