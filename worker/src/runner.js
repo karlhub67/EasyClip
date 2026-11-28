@@ -49,7 +49,9 @@ export async function runJob(env, id, { fetchImpl = fetch, now = Date.now, sleep
     const handle = async (line) => {
       if (!line.trim()) return;
       let ev; try { ev = JSON.parse(line); } catch { return; }
-      if (ev.type === "stage" || ev.type === "progress") {
+      if (ev.type === "ping") {
+        await env.DB.prepare("UPDATE jobs SET updated_at = ?1 WHERE id = ?2 AND status = 'processing'").bind(now(), id).run();
+      } else if (ev.type === "stage" || ev.type === "progress") {
         const p = Math.max(0, Math.min(99, Math.round(Number(ev.progress) || 0)));
         const stage = ["downloading", "encoding", "uploading"].includes(ev.stage) ? ev.stage : null;
         await update(env, id, { stage, progress: p }, now);

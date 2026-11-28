@@ -86,3 +86,41 @@ test("probe rejects non-video files", async () => {
   const p = join(tmp(), "x.bin"); writeFileSync(p, "this is not a video");
   await assert.rejects(probe(p), (e) => e.code === "not_video");
 });
+
+import { writeFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+
+test("hostile playlist/script/stream files are refused, never followed", async () => {
+  const d = tmp();
+  const files = {
+    "a.m3u8": "#EXTM3U\n#EXT-X-TARGETDURATION:10\n#EXTINF:10,\n/etc/hostname\n#EXT-X-ENDLIST\n",
+    "b.ffconcat": "ffconcat version 1.0\nfile /etc/hostname\n",
+    "c.sdp": "v=0\no=- 0 0 IN IP4 127.0.0.1\ns=x\nc=IN IP4 127.0.0.1\nt=0 0\nm=video 5000 RTP/AVP 96\na=rtpmap:96 H264/90000\n",
+    "d.m3u8": "#EXTM3U\n#EXTINF:1,\nhttp://169.254.169.254/latest/meta-data\n",
+  };
+  for (const [n, body] of Object.entries(files)) {
+    const p = join(d, n); writeFileSync(p, body);
+    await assert.rejects(probe(p), (e) => e.code === "not_video", n);
+  }
+});
+
+test("common containers still work: mkv, mov, mpeg-ts, avi", async () => {
+  const d = tmp(), base = join(d, "base.mp4");
+  makeSource(base);
+  for (const ext of ["mkv", "mov", "ts", "avi"]) {
+    const p = join(d, `x.${ext}`);
+    const r = spawnSync("ffmpeg", ["-y", "-loglevel", "error", "-i", base, "-c:v", "libx264", "-c:a", "aac", p]);
+    assert.equal(r.status, 0, `making ${ext}`);
+    const src = await probe(p);
+    const out = join(d, `o_${ext}.mp4`);
+    await encode({ input: p, output: out, start: 4, duration: 2, src });
+    const o = await probe(out);
+    assert.ok(Math.abs(o.duration - 2) < 0.15, `${ext}: ${o.duration}`);
+  }
+});
+
+test("absurd picture sizes are refused", async () => {
+  const d = tmp(), p = join(d, "big.mp4");
+  const r = spawnSync("ffmpeg", ["-y", "-loglevel", "error", "-f", "lavfi", "-i", "color=black:s=8200x64:r=1:d=1", "-c:v", "libx264", p]);
+  if (r.status === 0) await assert.rejects(probe(p), (e) => e.code === "unsupported_video");
+});

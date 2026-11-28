@@ -10,7 +10,7 @@ export function secretMatches(header, secret) {
   return timingSafeEqual(sha(header.slice(7)), sha(secret));
 }
 
-export function createServer({ secret, fetcher = createFetcher(), maxConcurrent = 1, run = runJob } = {}) {
+export function createServer({ secret, fetcher = createFetcher(), maxConcurrent = 1, run = runJob, heartbeatMs = 10_000 } = {}) {
   let active = 0;
   return http.createServer(async (req, res) => {
     const send = (code, obj) => { res.writeHead(code, { "content-type": "application/json" }); res.end(JSON.stringify(obj)); };
@@ -30,11 +30,14 @@ export function createServer({ secret, fetcher = createFetcher(), maxConcurrent 
     res.on("close", () => { if (!res.writableEnded) ac.abort(); });   // Worker went away: stop FFmpeg, free disk
     res.writeHead(200, { "content-type": "application/x-ndjson", "cache-control": "no-store", "x-accel-buffering": "no" });
     const emit = (ev) => { if (!res.writableEnded) res.write(JSON.stringify(ev) + "\n"); };
+    // Keeps the Worker (and any proxy) from thinking a long, quiet download is dead.
+    const beat = setInterval(() => emit({ type: "ping" }), heartbeatMs);
     try {
       await run(job, { fetcher, emit, signal: ac.signal });
     } catch (e) {
       emit({ type: "error", error: toError(e) });
     } finally {
+      clearInterval(beat);
       active--;
       res.end();
     }

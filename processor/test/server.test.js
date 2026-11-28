@@ -130,3 +130,12 @@ test("server: a second job while busy gets 503, and FFmpeg is stopped if the cal
   assert.equal(aborted, true);
   srv.close();
 });
+
+test("server: sends heartbeats during a quiet job", async () => {
+  const run = async (_j, { emit }) => { await new Promise((r) => setTimeout(r, 120)); emit({ type: "result", result: {} }); };
+  const srv = createServer({ secret: SECRET, run, heartbeatMs: 30 });
+  const port = await listen(srv);
+  const r = await post(port, {});
+  assert.ok(r.events.filter((e) => e.type === "ping").length >= 2, JSON.stringify(r.events));
+  srv.close();
+});

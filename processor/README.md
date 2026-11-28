@@ -12,6 +12,7 @@ presigned R2 GET URL. `outputUrl` is a presigned R2 PUT URL. The reply is a stre
 {"type":"progress","stage":"encoding","progress":57}      progress is overall, 0-100, never goes backwards
 {"type":"result","result":{"sizeBytes":..,"durationSeconds":..,"width":..,"height":..,"fps":..}}
 {"type":"error","error":{"code":"..","message":"..","retryable":true}}
+{"type":"ping"}                                            heartbeat every 10 s so quiet downloads aren't mistaken for dead jobs
 ```
 Stages: downloading 0-30, encoding 30-90, uploading 90-100. If the caller disconnects, FFmpeg is stopped
 and the temp files are deleted. `GET /healthz` returns 200.
@@ -29,10 +30,11 @@ not a keyframe copy. No watermark. Clips are max 600 s, source files max 2 GB.
   multicast/reserved, IPv6 loopback/ULA/link-local and IPv4 hidden inside IPv6 (mapped, NAT64, 6to4).
 - The endpoint needs the shared secret (constant-time compare). The server refuses to start without
   `PROCESSOR_SECRET` (32+ characters). The secret is only ever an environment variable.
-- FFmpeg is started without a shell.
+- FFmpeg is started without a shell, may only open plain video containers (mp4, mov, mkv, webm, avi, ts, flv, mpeg, ogg, mxf)
+  and only local files, so playlist/script/network formats (HLS, concat, SDP) are refused. Pictures over 8192 px are refused.
 
 ## Run the tests
-`cd processor && node --test` (Node 20+, FFmpeg and ffprobe installed). 30 tests, real FFmpeg.
+`cd processor && node --test` (Node 20+, FFmpeg and ffprobe installed). 34 tests, real FFmpeg.
 
 ## Deploy later (Phase 4)
 Cloud Run: concurrency 1, memory 4 GiB (the temp disk is RAM; a 2 GB source plus the clip must fit),

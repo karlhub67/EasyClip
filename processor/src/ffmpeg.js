@@ -5,6 +5,11 @@ export class MediaError extends Error {
   constructor(code, message, retryable = false) { super(message); this.code = code; this.retryable = retryable; }
 }
 
+// Defense in depth: only plain video containers, only local files. Playlist/script formats (hls, concat, sdp...)
+// and network protocols can never be opened by FFmpeg, whatever a hostile file says.
+export const INPUT_SAFETY = ["-format_whitelist", "mov,mp4,m4a,3gp,3g2,mj2,matroska,webm,avi,mpegts,mpeg,flv,asf,ogg,mxf,mpegvideo,m4v", "-protocol_whitelist", "file"];
+export const MAX_DIMENSION = 8192;
+
 const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : null; };
 const rate = (s) => {
   if (!s || typeof s !== "string") return null;
@@ -27,7 +32,7 @@ function collect(cmd, args, { signal } = {}) {
 export async function probe(path, opts) {
   let raw;
   try {
-    raw = await collect("ffprobe", ["-v", "error", "-print_format", "json", "-show_format", "-show_streams", path], opts);
+    raw = await collect("ffprobe", ["-v", "error", ...INPUT_SAFETY, "-print_format", "json", "-show_format", "-show_streams", path], opts);
   } catch (e) {
     if (e.name === "AbortError") throw e;
     throw new MediaError("not_video", "That file couldn't be read as a video.");
@@ -38,6 +43,9 @@ export async function probe(path, opts) {
   const a = info.streams.find((s) => s.codec_type === "audio");
   const rot = Math.abs(Number(v.side_data_list?.find((d) => d.rotation !== undefined)?.rotation ?? v.tags?.rotate ?? 0)) % 180 === 90;
   const duration = num(info.format?.duration) ?? num(v.duration);
+  if (!(v.width > 0 && v.height > 0) || v.width > MAX_DIMENSION || v.height > MAX_DIMENSION) {
+    throw new MediaError("unsupported_video", "That video's picture size isn't supported (max 8192 px).");
+  }
   return {
     duration,
     width: rot ? v.height : v.width,   // size as displayed (ffmpeg auto-rotates)
@@ -64,7 +72,7 @@ export function buildFilter(src) {
 export function buildArgs({ input, output, start, duration, src }) {
   const args = [
     "-hide_banner", "-nostdin", "-y", "-loglevel", "error",
-    "-ss", String(start), "-i", input, "-t", String(duration),   // -ss before -i, re-encoding: frame-accurate
+    ...INPUT_SAFETY, "-ss", String(start), "-i", input, "-t", String(duration),   // -ss before -i, re-encoding: frame-accurate
     "-map", "0:v:0", "-map", "0:a:0?", "-sn", "-dn", "-map_metadata", "-1",
     "-vf", buildFilter(src),
     "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-profile:v", "high",

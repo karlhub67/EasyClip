@@ -28,8 +28,11 @@ No npm dependencies (plain ES modules). Contract: `../docs/api-contract.md`.
   content-length). The size is checked when the job is created, and unused uploads are deleted after 24 h.
 
 ## Failure behaviour
-A job that stops reporting for 15 minutes becomes `failed` / `stalled` (retryable) when read or at the next hourly cleanup.
+Heartbeats from the processor keep long quiet downloads alive. A job that stops reporting for 15 minutes becomes `failed` / `stalled` (retryable) when read or at the next hourly cleanup.
 Retry is allowed up to 5 attempts, only for failed jobs whose error is retryable.
+
+- Known edge: if a stalled job is retried while its old processor run is somehow still alive, two runs could write the same
+  clip. The result is still a valid clip (same input, same times); it only wastes some compute.
 
 ## Tests
 `cd worker && node --test` (Node 22+, FFmpeg for the end-to-end test). D1 is replaced by real SQLite (`node:sqlite`) running

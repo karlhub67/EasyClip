@@ -70,4 +70,4 @@ Worker address to `connect-src` in `frontend/_headers`.
 - Never commit secrets. `.gitignore` already excludes `.env*`, `.dev.vars` and key files.
 
 ## Run all tests
-`npm test` from the repo root runs the frontend, processor and Worker tests (Node 22+, FFmpeg installed). 79 tests.
+`npm test` from the repo root runs the frontend, processor and Worker tests (Node 22+, FFmpeg installed). 84 tests.

@@ -251,3 +251,23 @@ test("cleanup: stalled queued/processing jobs are failed", async () => {
   assert.equal((await cleanup(app.env, app.clock.t)).stalled, 1);
   assert.equal(row(app, j.id).status, "failed");
 });
+
+test("runner: heartbeats keep a quiet job from being reaped as stalled", async () => {
+  const app = makeApp(); const j = await newJob(app);
+  const fp = async () => {
+    await app.env.BUCKET.put(`clips/${j.id}.mp4`, CLIP);
+    const events = [{ type: "stage", stage: "downloading", progress: 0 }, { type: "ping" }, { type: "ping" }, ...okEvents(CLIP).slice(-1)];
+    return new Response(new ReadableStream({
+      async start(ctl) {
+        for (const e of events) { app.clock.t += 10 * 60 * 1000; ctl.enqueue(new TextEncoder().encode(JSON.stringify(e) + "\n")); await new Promise((r) => setTimeout(r, 5)); }
+        ctl.close();
+      },
+    }));
+  };
+  // 4 events x 10 minutes of fake time with no progress change: only pings can keep updated_at fresh
+  let sawFresh = true;
+  const check = setInterval(() => { const x = row(app, j.id); if (x.status === "processing" && app.clock.t - x.updated_at > 15 * 60 * 1000) sawFresh = false; }, 2);
+  assert.equal(await runJob(app.env, j.id, opts(app, fp)), "done");
+  clearInterval(check);
+  assert.ok(sawFresh);
+});
