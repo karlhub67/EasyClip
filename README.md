@@ -9,7 +9,7 @@ phone and PC only need a browser.
 |---|---|---|
 | 1 | Architecture | Done |
 | 2 | Frontend | Done |
-| 3 | Worker API, R2, Cloud Run + FFmpeg | Next |
+| 3 | Worker API, R2, Cloud Run + FFmpeg | In progress: processor done (step 1), Worker next |
 | 4 | Deployment (Cloudflare + Google Cloud) | |
 | 5 | Verification on the live site | |
 
@@ -31,7 +31,7 @@ Phone -> Cloudflare Pages (frontend/)
 ```
 frontend/   static site (no build step): index.html, css/, js/, _headers
 worker/     Phase 3
-processor/  Phase 3
+processor/  Cloud Run FFmpeg service (see processor/README.md)
 docs/       api-contract.md
 tests/      unit tests for time and link handling
 ```
