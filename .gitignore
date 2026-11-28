@@ -1,0 +1,15 @@
+# Secrets: never commit these
+.env
+.env.*
+.dev.vars
+*.pem
+*-key.json
+service-account*.json
+
+# Tooling
+node_modules/
+.wrangler/
+dist/
+*.log
+.DS_Store
+__pycache__/
