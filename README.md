@@ -9,7 +9,7 @@ phone and PC only need a browser.
 |---|---|---|
 | 1 | Architecture | Done |
 | 2 | Frontend | Done |
-| 3 | Worker API, R2, Cloud Run + FFmpeg | In progress: processor done (step 1), Worker next |
+| 3 | Worker API, R2, Cloud Run + FFmpeg | In progress: processor and Worker built and tested locally (steps 1-2); not yet deployed |
 | 4 | Deployment (Cloudflare + Google Cloud) | |
 | 5 | Verification on the live site | |
 
@@ -30,10 +30,10 @@ Phone -> Cloudflare Pages (frontend/)
 
 ```
 frontend/   static site (no build step): index.html, css/, js/, _headers
-worker/     Phase 3
+worker/     Cloudflare Worker API (see worker/README.md)
 processor/  Cloud Run FFmpeg service (see processor/README.md)
 docs/       api-contract.md
-tests/      unit tests for time and link handling
+tests/      frontend unit tests (processor/ and worker/ have their own tests)
 ```
 
 ## Frontend
@@ -68,3 +68,6 @@ Worker address to `connect-src` in `frontend/_headers`.
 - "Server not connected yet": expected until Phase 3/4 sets `API_BASE`.
 - YouTube won't load: content blockers or a network that blocks `youtube.com`; some videos disable embedding.
 - Never commit secrets. `.gitignore` already excludes `.env*`, `.dev.vars` and key files.
+
+## Run all tests
+`npm test` from the repo root runs the frontend, processor and Worker tests (Node 22+, FFmpeg installed). 79 tests.

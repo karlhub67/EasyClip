@@ -1,0 +1,33 @@
+# Cloudflare Worker config. NO secrets here. IDs below are placeholders filled in during Phase 4.
+name = "clipforge-api"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "clipforge"
+database_id = "REPLACE_WITH_D1_ID"        # printed by: wrangler d1 create clipforge
+
+[[r2_buckets]]
+binding = "BUCKET"
+bucket_name = "clipforge-files"
+
+[[durable_objects.bindings]]
+name = "JOB_RUNNER"
+class_name = "JobRunner"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["JobRunner"]
+
+[triggers]
+crons = ["17 * * * *"]                    # hourly cleanup
+
+[vars]
+R2_BUCKET = "clipforge-files"
+R2_ACCOUNT_ID = ""                        # Cloudflare account id (not secret)
+PROCESSOR_URL = ""                        # Cloud Run service URL, https://...
+ALLOWED_ORIGIN = ""                       # your Pages site, e.g. https://clipforge.pages.dev (no trailing slash)
+
+# Secrets are set with `wrangler secret put NAME` and never written to files:
+#   SIGNING_SECRET, PROCESSOR_SECRET, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY
