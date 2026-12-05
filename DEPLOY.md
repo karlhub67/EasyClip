@@ -1,3 +1,5 @@
+> No card? Use FREE-DEPLOY.md instead of this file.
+
 # Deploy EasyClip (Phase 4)
 
 Why "backend not working" right now: `frontend/js/config.js` has `API_BASE: null`, so the site is
